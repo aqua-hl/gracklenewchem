@@ -80,7 +80,8 @@ static void scale_misc_density_fields_(const chemistry_data* my_chemistry,
     }
   }
 
-  if (my_chemistry->metal_cooling == 1) {
+  const bool track_dust = my_chemistry->dust_species_track == 1;
+  if (my_chemistry->metal_cooling == 1 || track_dust) {
     FortranView<gr_float***> metal(
         my_fields->metal_density, my_fields->grid_dimension[0],
         my_fields->grid_dimension[1], my_fields->grid_dimension[2]);
@@ -90,8 +91,8 @@ static void scale_misc_density_fields_(const chemistry_data* my_chemistry,
   }
 
   const bool dust_density_field_present =
-      my_chemistry->dust_chemistry == 1 &&
-      my_chemistry->use_dust_density_field == 1;
+      (my_chemistry->dust_chemistry == 1 &&
+       my_chemistry->use_dust_density_field == 1) || track_dust;
 
   if (dust_density_field_present) {
     FortranView<gr_float***> dust(
@@ -100,6 +101,21 @@ static void scale_misc_density_fields_(const chemistry_data* my_chemistry,
 
     for (int i = idx_range.i_start; i < idx_range.i_stop; i++) {
       dust(i, j, k) = dust(i, j, k) * factor;
+    }
+  }
+  if (track_dust) {
+    gr_float* tracked_fields[] = {
+        my_fields->metal_density_carbon, my_fields->metal_density_oxygen,
+        my_fields->metal_density_magnesium, my_fields->metal_density_silicon,
+        my_fields->metal_density_iron, my_fields->dust_density_silicate,
+        my_fields->dust_density_mg_silicate, my_fields->dust_density_fe_silicate,
+        my_fields->dust_density_carbonaceous};
+    const int offset = layoutleft_3D_index_to_1D_(my_fields->grid_dimension,
+                                                  0, j, k);
+    for (gr_float* field : tracked_fields) {
+      for (int i = idx_range.i_start; i < idx_range.i_stop; i++) {
+        field[offset + i] *= factor;
+      }
     }
   }
 }
