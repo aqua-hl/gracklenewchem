@@ -522,7 +522,8 @@ inline void species_density_updates_gauss_seidel(
               + kcol_buf[CollisionalRxnLUT::kz48][i] * H3OII[i] *    de[i] / 19.
               + kcol_buf[CollisionalRxnLUT::kz49][i] * H3OII[i] *    de[i] / 9.5
               + kcol_buf[CollisionalRxnLUT::kz52][i] *   SiI[i] *    OHI[i] / 476.
-              + kcol_buf[CollisionalRxnLUT::kz54][i] *  SiOI[i] *    OHI[i] / 748.;
+              + kcol_buf[CollisionalRxnLUT::kz54][i] *  SiOI[i] *    OHI[i] / 748.
+              + kcol_buf[CollisionalRxnLUT::kz55][i] *  OHII[i] *    de[i] / 17.;
           acoef = acoef
               + kcol_buf[CollisionalRxnLUT::kz15][i] *    CHI[i] / 13.
               + kcol_buf[CollisionalRxnLUT::kz16][i] *   CH2I[i] / 14.
@@ -668,7 +669,8 @@ inline void species_density_updates_gauss_seidel(
               + kcol_buf[CollisionalRxnLUT::kz47][i] * H2OII[i] / 18.
               + kcol_buf[CollisionalRxnLUT::kz48][i] * H3OII[i] / 19.
               + kcol_buf[CollisionalRxnLUT::kz49][i] * H3OII[i] / 19.
-              + kcol_buf[CollisionalRxnLUT::kz50][i] *  O2II[i] / 32.;
+              + kcol_buf[CollisionalRxnLUT::kz50][i] *  O2II[i] / 32.
+              + kcol_buf[CollisionalRxnLUT::kz55][i] *  OHII[i] / 17.;
         }
         out_spdens(spid.prim(PrimordialSpLUT::e), i) =
             ( scoef*dtit[i] + de[i] ) /
@@ -1025,6 +1027,7 @@ inline void species_density_updates_gauss_seidel(
             + kcol_buf[CollisionalRxnLUT::kz47][i] * H2OII[i] *    de[i] / 18.
             + kcol_buf[CollisionalRxnLUT::kz50][i] *  O2II[i] *    de[i] / 16.
             + kcol_buf[CollisionalRxnLUT::kz53][i] *   SiI[i] *    O2I[i] / 896.
+            + kcol_buf[CollisionalRxnLUT::kz55][i] *  OHII[i] *    de[i] / 17.
            );
         acoef = 0.
             + kcol_buf[CollisionalRxnLUT::kz21][i] *   H2I[i] /  2.
@@ -1252,7 +1255,8 @@ inline void species_density_updates_gauss_seidel(
             + kcol_buf[CollisionalRxnLUT::kz40][i] *   OII[i] *   H2I[i] / 32.
            );
         acoef = 0.
-            + kcol_buf[CollisionalRxnLUT::kz41][i] *   H2I[i] /  2.;
+            + kcol_buf[CollisionalRxnLUT::kz41][i] *   H2I[i] /  2.
+            + kcol_buf[CollisionalRxnLUT::kz55][i] *    de[i];
 
         out_spdens(spid.metal(MetalSpLUT::OHII), i) =
             ( scoef*dtit[i] + OHII[i] ) /
@@ -1883,7 +1887,8 @@ inline void species_density_derivatives_0d(
           + kcol_buf[CollisionalRxnLUT::kz48][0]    * H3OII        *    de        / 19.
           + kcol_buf[CollisionalRxnLUT::kz49][0]    * H3OII        *    de        / 9.5
           + kcol_buf[CollisionalRxnLUT::kz52][0]    *   SiI        *   OHI        / 476.
-          + kcol_buf[CollisionalRxnLUT::kz54][0]    *  SiOI        *   OHI        / 748.;
+          + kcol_buf[CollisionalRxnLUT::kz54][0]    *  SiOI        *   OHI        / 748.
+          + kcol_buf[CollisionalRxnLUT::kz55][0]    *  OHII        *    de        / 17.;
       acoef = acoef
           + kcol_buf[CollisionalRxnLUT::kz15][0]    *   CHI       / 13.
           + kcol_buf[CollisionalRxnLUT::kz16][0]    *  CH2I       / 14.
@@ -2025,7 +2030,8 @@ inline void species_density_derivatives_0d(
           + kcol_buf[CollisionalRxnLUT::kz47][0]    * H2OII        / 18.
           + kcol_buf[CollisionalRxnLUT::kz48][0]    * H3OII        / 19.
           + kcol_buf[CollisionalRxnLUT::kz49][0]    * H3OII        / 19.
-          + kcol_buf[CollisionalRxnLUT::kz50][0]    *  O2II        / 32.;
+          + kcol_buf[CollisionalRxnLUT::kz50][0]    *  O2II        / 32.
+          + kcol_buf[CollisionalRxnLUT::kz55][0]    *  OHII        / 17.;
     }
     deriv(spid.prim(PrimordialSpLUT::e), 0) =
         deriv(spid.prim(PrimordialSpLUT::e), 0) +
@@ -2393,6 +2399,7 @@ inline void species_density_derivatives_0d(
           + kcol_buf[CollisionalRxnLUT::kz47][0]    * H2OII        *    de        / 18.
           + kcol_buf[CollisionalRxnLUT::kz50][0]    *  O2II        *    de        / 16.
           + kcol_buf[CollisionalRxnLUT::kz53][0]    *   SiI        *   O2I        / 896.
+          + kcol_buf[CollisionalRxnLUT::kz55][0]    *  OHII        *    de        / 17.
          );
       acoef = 0.
           + kcol_buf[CollisionalRxnLUT::kz21][0]    *   H2I        /  2.
@@ -2631,7 +2638,8 @@ inline void species_density_derivatives_0d(
           + kcol_buf[CollisionalRxnLUT::kz40][0]    *   OII        *   H2I        / 32.
          );
       acoef = 0.
-          + kcol_buf[CollisionalRxnLUT::kz41][0]    *   H2I        /  2.;
+          + kcol_buf[CollisionalRxnLUT::kz41][0]    *   H2I        /  2.
+          + kcol_buf[CollisionalRxnLUT::kz55][0]    *    de;
 
       deriv(spid.metal(MetalSpLUT::OHII), 0) =
           deriv(spid.metal(MetalSpLUT::OHII), 0) +
