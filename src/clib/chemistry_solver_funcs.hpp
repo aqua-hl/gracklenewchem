@@ -1016,14 +1016,22 @@ inline void species_density_updates_gauss_seidel(
             ( 1. + acoef*dtit[i] );
 
 
-        // ***** OI **********
+        // ***** OI + OII (coupled) **********
+        // OI and OII exchange charge with H (kz22, kz39) on a timescale far
+        // shorter than the subcycle. Updating each with the partner's old
+        // value makes the pair swap instead of settling and does not conserve
+        // OI + OII, so the two are advanced together as one backward-Euler
+        // step. With s/l the sources/losses that do not involve the partner,
+        // x_oi the OI -> OII rate (kz22, kphOI) and x_oii the OII -> OI rate
+        // (kz39, kz45):
+        //   [1 + dt (l_oi  + x_oi )] OI'  -  dt x_oii OII' = OI  + dt s_oi
+        //   [1 + dt (l_oii + x_oii)] OII' -  dt x_oi  OI'  = OII + dt s_oii
+        // The exchange terms cancel exactly in OI' + OII'.
         scoef = 0. + 16. * ( 0.
             + kcol_buf[CollisionalRxnLUT::kz17][i] *    HI[i] *    OHI[i] / 17.
             + kcol_buf[CollisionalRxnLUT::kz19][i] *    HI[i] *    O2I[i] / 32.
             + kcol_buf[CollisionalRxnLUT::kz25][i] *    OHI[i] *    OHI[i] / 289.
             + kcol_buf[CollisionalRxnLUT::kz29][i] *    CI[i] *    O2I[i] / 384.
-            + kcol_buf[CollisionalRxnLUT::kz39][i] *   OII[i] *    HI[i] / 16.
-            + kcol_buf[CollisionalRxnLUT::kz45][i] *   OII[i] *    de[i] / 16.
             + kcol_buf[CollisionalRxnLUT::kz47][i] * H2OII[i] *    de[i] / 18.
             + kcol_buf[CollisionalRxnLUT::kz50][i] *  O2II[i] *    de[i] / 16.
             + kcol_buf[CollisionalRxnLUT::kz53][i] *   SiI[i] *    O2I[i] / 896.
@@ -1031,19 +1039,35 @@ inline void species_density_updates_gauss_seidel(
            );
         acoef = 0.
             + kcol_buf[CollisionalRxnLUT::kz21][i] *   H2I[i] /  2.
-            + kcol_buf[CollisionalRxnLUT::kz22][i] *   HII[i]
             + kcol_buf[CollisionalRxnLUT::kz30][i] *    HI[i]
             + kcol_buf[CollisionalRxnLUT::kz31][i] *    OI[i] / 8.
             + kcol_buf[CollisionalRxnLUT::kz32][i] *    CHI[i] / 13.
-            + kcol_buf[CollisionalRxnLUT::kz33][i] *    OHI[i] / 17.
-            + kph_buf[PhotoRxnLUT::kphOI][i];
+            + kcol_buf[CollisionalRxnLUT::kz33][i] *    OHI[i] / 17.;
         scoef = scoef + 16. *
             ( kph_buf[PhotoRxnLUT::kdissOH][i] * OHI[i] /17.0
             + kph_buf[PhotoRxnLUT::kdissCO][i] * COI[i] /28.0);
+        {
+          // OI <-> OII exchange rates
+          const double x_oi  = kcol_buf[CollisionalRxnLUT::kz22][i] *   HII[i]
+                             + kph_buf[PhotoRxnLUT::kphOI][i];
+          const double x_oii = kcol_buf[CollisionalRxnLUT::kz39][i] *    HI[i]
+                             + kcol_buf[CollisionalRxnLUT::kz45][i] *    de[i];
+          // OII sources and losses that do not involve OI
+          const double s_oii = 16. * ( 0.
+              + kcol_buf[CollisionalRxnLUT::kz38][i] *   CII[i] *    O2I[i] / 384.
+             );
+          const double l_oii = 0.
+              + kcol_buf[CollisionalRxnLUT::kz40][i] *   H2I[i] /  2.;
 
-        out_spdens(spid.metal(MetalSpLUT::OI), i) =
-            ( scoef*dtit[i] + OI[i] ) /
-            ( 1. + acoef*dtit[i] );
+          const double a11 = 1. + dtit[i] * (acoef + x_oi);
+          const double a22 = 1. + dtit[i] * (l_oii + x_oii);
+          const double b1  = OI[i]  + dtit[i] * scoef;
+          const double b2  = OII[i] + dtit[i] * s_oii;
+          const double det = a11 * a22 - dtit[i] * dtit[i] * x_oi * x_oii;
+
+          out_spdens(spid.metal(MetalSpLUT::OI), i)  = ( a22 * b1 + dtit[i] * x_oii * b2 ) / det;
+          out_spdens(spid.metal(MetalSpLUT::OII), i) = ( a11 * b2 + dtit[i] * x_oi  * b1 ) / det;
+        }
 
 
         // ***** OH *********
@@ -1233,20 +1257,7 @@ inline void species_density_updates_gauss_seidel(
 
 
         // ***** OII **********
-        scoef = 0. + 16. * ( 0.
-            + kcol_buf[CollisionalRxnLUT::kz22][i] *   HII[i] *    OI[i] / 16.
-            + kcol_buf[CollisionalRxnLUT::kz38][i] *   CII[i] *    O2I[i] / 384.
-           );
-        acoef = 0.
-            + kcol_buf[CollisionalRxnLUT::kz39][i] *    HI[i]
-            + kcol_buf[CollisionalRxnLUT::kz40][i] *   H2I[i] /  2.
-            + kcol_buf[CollisionalRxnLUT::kz45][i] *    de[i];
-        scoef = scoef
-            + kph_buf[PhotoRxnLUT::kphOI][i] * OI[i];
-
-        out_spdens(spid.metal(MetalSpLUT::OII), i) =
-            ( scoef*dtit[i] + OII[i] ) /
-            ( 1. + acoef*dtit[i] );
+        // advanced together with OI above (coupled charge-exchange update)
 
 
         // ***** OHII **********
