@@ -1022,8 +1022,7 @@ inline void species_density_updates_gauss_seidel(
         // value makes the pair swap instead of settling and does not conserve
         // OI + OII, so the two are advanced together as one backward-Euler
         // step. With s/l the sources/losses that do not involve the partner,
-        // x_oi the OI -> OII rate (kz22, kphOI) and x_oii the OII -> OI rate
-        // (kz39, kz45):
+        // x_oi the OI -> OII rate (kz22, kphOI) and x_oii the OII -> OI rate (kz39, kz45):
         //   [1 + dt (l_oi  + x_oi )] OI'  -  dt x_oii OII' = OI  + dt s_oi
         //   [1 + dt (l_oii + x_oii)] OII' -  dt x_oi  OI'  = OII + dt s_oii
         // The exchange terms cancel exactly in OI' + OII'.
